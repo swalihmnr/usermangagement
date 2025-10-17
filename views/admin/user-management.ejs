@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin - User Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
+    <a class="navbar-brand" href="/">MyApp Admin</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/admin/userManage">Home</a></li>
+        <li class="nav-item"><a class="nav-link active" href="#">Admin Panel</a></li>
+        <li class="nav-item">
+          <a class="nav-link text-danger" href="/admin/logout" onclick="return confirm('Are you sure you want to logout?')">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container mt-4">
+    <h1 class="mb-4">User Management</h1>
+
+    <!-- Search + Add Button -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <input type="text" id="searchInput" class="form-control w-50" placeholder="Search by name or email" />
+      <button class="btn btn-success ms-3" data-bs-toggle="modal" data-bs-target="#addUserModal">+ Add User</button>
+    </div>
+
+    <!-- Table -->
+    <table class="table table-bordered table-hover" id="userTable">
+      <thead class="table-dark">
+        <tr>
+          <th style="width: 80px;">ID</th>
+          <th style="width: 30%;">Name</th>
+          <th style="width: 40%;">Email</th>
+          <th style="width: 220px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody">
+        <% if (users && users.length > 0) { %>
+          <% users.forEach((user, index) => { %>
+            <tr data-id="<%= user._id %>" data-name="<%= user.name %>">
+              <td><%= index + 1 %></td>
+              <td><%= user.name %></td>
+              <td><%= user.email %></td>
+              <td>
+                <button class="btn btn-sm btn-primary btn-edit">Edit</button>
+                <button class="btn btn-sm btn-danger ms-2 btn-delete">Delete</button>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="4" class="text-center text-muted">No users found</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add User Modal -->
+  <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="addUserForm"  novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="addUserModalLabel">Add New User</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="userName" class="form-label">Name</label>
+              <input type="text" class="form-control" id="userName" name="name" required />
+              <p id="name-err" class="text-danger"></p>
+            </div>
+            <div class="mb-3">
+              <label for="userEmail" class="form-label">Email</label>
+              <input type="email" class="form-control" id="userEmail" name="email" required />
+              <p id="email-err" class="text-danger"></p>
+            </div>
+            <div class="mb-3">
+              <label for="userPassword" class="form-label">password</label>
+              <input type="text" class="form-control" id="userPassword" name="password" required />
+              <p id="password-err" class="text-danger"></p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success">Add User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="editUserForm"  novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title" id="editUserModalLabel">Edit User</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editUserId" name="id" />
+            <div class="mb-3">
+              <div class="mb-3">
+                <label for="editUserEmail" class="form-label">Email</label>
+                <input type="email" class="form-control" id="editUserEmail" name="email" required />
+                <p id="email-error" class="text-danger"></p>
+              </div>
+              <label for="editUserName" class="form-label">name</label>
+              <input type="name" class="form-control" id="editUserName" name="name" required />
+              <p id="name-error" class="text-danger"></p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script>
+    const userTableBody = document.getElementById("userTableBody");
+    const editUserId = document.getElementById("editUserId");
+    const editUserName = document.getElementById("editUserName");
+    const editUserEmail = document.getElementById("editUserEmail");
+
+    // ====== Edit handler ======
+    userTableBody.addEventListener("click", function (e) {
+      const target = e.target;
+      if (target.classList.contains("btn-edit")) {
+        const row = target.closest("tr");
+        const id = row.getAttribute("data-id");
+        const name = row.cells[1].textContent;
+        const email = row.cells[2].textContent;
+
+        editUserId.value = id;
+        editUserName.value = name;
+        editUserEmail.value = email;
+
+        new bootstrap.Modal(document.getElementById("editUserModal")).show();
+      }
+    });
+
+    // ====== Delete handler ======
+    userTableBody.addEventListener("click", function (e) {
+      if (e.target.classList.contains("btn-delete")) {
+        const row = e.target.closest("tr");
+        const id = row.dataset.id
+        const name=row.dataset.name;
+        console.log(name)
+        if (confirm(`Delete user with  ${name}?`)) {
+          //==== send delete request
+          fetch(`admin/user-delete/${id}`, { method: "DELETE" })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                row.remove();
+              }
+            });
+        }
+      }
+    });
+
+    //search option
+      const searchInput = document.getElementById("searchInput");  searchInput.addEventListener("keyup", function () {
+    const filter = searchInput.value.toLowerCase();
+    const rows = document.querySelectorAll("#userTableBody tr");
+
+    rows.forEach(row => {
+      const name = row.cells[1]?.textContent.toLowerCase() || "";
+      const email = row.cells[2]?.textContent.toLowerCase() || "";
+      if (name.includes(filter) || email.includes(filter)) {
+        row.style.display = "";
+      } else {
+        row.style.display = "none";
+      }
+    });
+  });
+
+
+//form validation
+
+document.querySelector('#editUserForm').addEventListener('submit',(event)=>{
+  event.preventDefault();
+  let  name=document.getElementById('editUserName').value.trim()
+  let  email=document.getElementById('editUserEmail').value.trim()
+  let Err_name=document.getElementById('name-error');
+  let Err_email=document.getElementById('email-error');
+  let id=document.getElementById('editUserId').value.trim();
+  
+  //regex patterns//
+  
+  const namePattern=/^[A-Za-z\s]+$/;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  
+  
+  
+  //------------------------
+  
+  Err_name.innerText="";
+    Err_email.innerText="";
+    let Err_flag=true;
+    
+    if(!namePattern.test(name)){
+        Err_name.innerText="Enter your name";
+        Err_flag=false;
+    }
+    if(!emailPattern.test(email)){
+        Err_email.innerText="Enter your Email properly";
+        Err_flag=false;
+    }if(email===""){
+      Err_email.innerText="Enter your Email"
+    }
+             
+        if(Err_flag){
+           fetch("http://localhost:3000/admin/user-edit",{body:JSON.stringify({email, name, id}),
+        headers:{"Content-Type":"application/json"},method:"POST"}).
+        then((res)=>res.json()).
+        then((data)=>{
+         if(!data.success){
+          Err_email.innerText=data.message;
+          setTimeout(()=>{
+            Err_email.innerText=""
+          },4000)
+         }else{
+  
+          window.location.href="/admin/userManage"
+         }
+        })
+
+                console.log('clinte side validation successfully...')
+                
+            }
+            
+            
+        })
+
+
+
+
+
+        //____________________________________________________________________________//
+
+        //add user form validation
+        document.querySelector('#addUserForm').addEventListener('submit',(event)=>{
+    event.preventDefault();
+    let  name=document.getElementById('userName').value.trim()
+    let  email=document.getElementById('userEmail').value.trim()
+    let  password=document.getElementById('userPassword').value.trim()
+    let Err_name=document.getElementById('name-err');
+    let Err_email=document.getElementById('email-err');
+    let Err_pass=document.getElementById('password-err');
+
+    
+    //regex patterns//
+
+    const namePattern=/^[A-Za-z\s]+$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const passwordPattern = /^.{8,}$/;
+    
+
+    //------------------------
+    
+    Err_name.innerText="";
+    Err_email.innerText="";
+    Err_pass.innerText=""; 
+    let Err_flag=true;
+    
+    if(!namePattern.test(name)){
+        Err_name.innerText="Enter your name";
+        Err_flag=false;
+    }
+    if(!emailPattern.test(email)){
+        Err_email.innerText="Enter your Email properly";
+        Err_flag=false;
+    }
+    if(email===""){
+      Err_email.innerText="Enter your Email"
+    }
+if (password === "") {
+    Err_pass.innerText = "Enter your password";
+    Err_flag = false;
+} else if (!passwordPattern.test(password)) {
+    Err_pass.innerText = "Minimum Length (e.g., 8 characters)";
+    Err_flag = false;
+}
+
+
+        
+        
+        if(Err_flag){
+          fetch("http://localhost:3000/admin/add-user",{body:JSON.stringify({name, email, password}),
+        headers:{"Content-Type":"application/json"},method:"POST"}).
+        then((res)=>res.json()).
+        then((data)=>{
+         if(!data.success){
+          Err_email.innerText="Email already exists"
+         }else{
+          window.location.href="/admin/userManage"
+         }
+        })
+
+
+                console.log('clinte side validation successfully...')  
+    
+            }    
+        })
+  </script>
+</body>
+</html>
